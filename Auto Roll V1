@@ -1,0 +1,90 @@
+-- Warn: DONT HAVE QUICK ROLL MECHANIC!
+-- BY: Griim !!
+
+-- Força o Roblox a continuar rodando em 2º plano (Essencial!)
+local RunService = game:GetService("RunService")
+setfpscap(60) -- Mantém o motor ligado
+
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local player = game.Players.LocalPlayer
+local traitValue = player:WaitForChild("Data"):WaitForChild("Basic"):WaitForChild("Trait")
+local btn = player.PlayerGui.Rolls.TraitRoll.ImageButton
+
+local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
+
+local Window = Fluent:CreateWindow({
+    Title = "Griim Hub 🌀",
+    SubTitle = "A Volta do que Funcionava",
+    TabWidth = 160,
+    Size = UDim2.fromOffset(480, 400),
+    Theme = "Dark"
+})
+
+local Tabs = { Main = Window:AddTab({ Title = "Principal", Icon = "settings" }) }
+
+_G.AutoRollAtivo = false
+_G.StopAtivo = false
+_G.TraitsSelecionadas = {}
+
+-- 1. SELECIONADOR MULTIPLO
+local MultiDropdown = Tabs.Main:AddDropdown("MultiTraitDropdown", {
+    Title = "Escolha as Habilidades",
+    Values = {"Energize", "Stop Set", "Indomitable", "Athletic", "Strong Arm", "Wings", "Lateral Set", "Drop Set", "Flexible Wrists", "Stretcher", "None", "Wall Arm"},
+    Multi = true,
+    Default = {},
+    Callback = function(Value) _G.TraitsSelecionadas = Value end
+})
+
+-- 2. TOGGLE STOP
+Tabs.Main:AddToggle("StopToggle", {
+    Title = "Ativar Auto-Stop",
+    Default = false,
+    Callback = function(state) _G.StopAtivo = state end
+})
+
+-- 3. LOOP DE CLIQUE (O que deu certo antes)
+local RollToggle = Tabs.Main:AddToggle("RollToggle", {
+    Title = "Iniciar Auto Roll",
+    Default = false,
+    Callback = function(state)
+        _G.AutoRollAtivo = state
+        if state then
+            task.spawn(function()
+                while _G.AutoRollAtivo do
+                    -- Checagem de Stop
+                    local atual = tostring(traitValue.Value)
+                    if _G.StopAtivo then
+                        for nome, ativo in pairs(_G.TraitsSelecionadas) do
+                            if ativo and atual == nome then
+                                _G.AutoRollAtivo = false
+                                RollToggle:SetValue(false)
+                                Fluent:Notify({Title = "🎯 ACHOU!", Content = "Habilidade: " .. atual, Duration = 10})
+                                return
+                            end
+                        end
+                    end
+
+                    -- O Clique Físico que você gosta
+                    local pos = btn.AbsolutePosition
+                    local size = btn.AbsoluteSize
+                    -- No Alt+Tab, ele vai clicar na posição FIXA do botão
+                    VirtualInputManager:SendMouseButtonEvent(pos.X + size.X/2, pos.Y + size.Y/2 + 58, 0, true, game, 0)
+                    task.wait(0.05)
+                    VirtualInputManager:SendMouseButtonEvent(pos.X + size.X/2, pos.Y + size.Y/2 + 58, 0, false, game, 0)
+                    
+                    task.wait(1.5) 
+                end
+            end)
+        end
+    end
+})
+
+-- Tecla K
+Tabs.Main:AddKeybind("RollKeybind", {
+    Title = "Atalho (K)",
+    Mode = "Toggle",
+    Default = "K",
+    Callback = function(Value) RollToggle:SetValue(Value) end
+})
+
+Fluent:Notify({Title = "Griim Hub", Content = "Dica: Não minimize o Roblox, só deixe outra aba por cima!", Duration = 5})
